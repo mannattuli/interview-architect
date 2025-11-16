@@ -46,7 +46,6 @@ interface ChatInterfaceProps {
 }
 
 const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
-  // Core state management
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -61,13 +60,9 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
   const [showQuestionSelector, setShowQuestionSelector] = useState(true);
   const [currentSession, setCurrentSession] = useState<CoachingSession | null>(null);
 
-  /**
-   * RULE: Handles question selection and initializes coaching session
-   */
   const handleQuestionSelect = (question: Question) => {
     setShowQuestionSelector(false);
     
-    // Initialize new coaching session
     const session: CoachingSession = {
       id: Date.now().toString(),
       question,
@@ -83,7 +78,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     
     setCurrentSession(session);
     
-    // Add bot message with question and STAR introduction
     const botMessage: BotMessage = {
       id: Date.now().toString(),
       role: "bot",
@@ -96,13 +90,9 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     setMessages(prev => [...prev, botMessage]);
   };
 
-  /**
-   * RULE: Processes user input based on current coaching state
-   */
   const handleSend = () => {
     if (!input.trim() || !currentSession) return;
 
-    // Add user message
     const userMessage: UserMessage = {
       id: Date.now().toString(),
       role: "user",
@@ -115,15 +105,11 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     const userInput = input.trim();
     setInput("");
 
-    // Process based on current state
     setTimeout(() => {
       processUserInput(userInput);
     }, 500);
   };
 
-  /**
-   * RULE: Gets current message type for user input based on coaching state
-   */
   const getCurrentMessageType = (): UserMessage['messageType'] => {
     if (!currentSession) return 'confirmation';
     
@@ -140,19 +126,12 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     }
   };
 
-  /**
-   * RULE: Disables input when in feedback state to encourage using CTAs
-   */
   const isInputDisabled = () => {
     return currentSession?.currentState === CoachingState.FEEDBACK;
   };
 
-  /**
-   * RULE: Main processing logic for user input
-   */
   const processUserInput = (userInput: string) => {
     if (!currentSession) {
-      // Handle missing session error
       const sessionError = detectQuestionErrors(null);
       if (sessionError) {
         const errorResponse = handleError(sessionError);
@@ -172,7 +151,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
       return;
     }
 
-    // Validate user input
     const inputError = detectInputErrors(userInput);
     if (inputError) {
       const errorResponse = handleError(inputError);
@@ -211,7 +189,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
           break;
 
         case CoachingState.COLLECTING_ACTION:
-          // Check for overlap with Result component
           const actionOverlap = detectSTAROverlap(userInput, 'action');
           const actionValidation = validateSTARComponent('action', userInput);
           
@@ -219,7 +196,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
             updatedSession.starComponents.action = userInput;
             
             if (actionOverlap.hasResultContent) {
-              // User mentioned results in their action - acknowledge and transition smoothly
               updatedSession.currentState = CoachingState.COLLECTING_RESULT;
               botResponse = {
                 id: Date.now().toString(),
@@ -247,14 +223,12 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
 
         case CoachingState.COLLECTING_TASK:
           const taskValidation = validateSTARComponent('task', userInput);
-          // Check for overlap with Action component
           const taskOverlap = detectSTAROverlap(userInput, 'task');
           
           if (taskValidation.isValid) {
             updatedSession.starComponents.task = userInput;
             
             if (taskOverlap.hasActionContent) {
-              // User mentioned actions in their task - acknowledge and transition smoothly
               updatedSession.currentState = CoachingState.COLLECTING_ACTION;
               botResponse = {
                 id: Date.now().toString(),
@@ -286,7 +260,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
             updatedSession.starComponents.result = userInput;
             updatedSession.currentState = CoachingState.ASSEMBLING_ANSWER;
             
-            // Validate components before scoring
             const scoringError = detectScoringErrors(updatedSession.starComponents, updatedSession.question);
             if (scoringError) {
               const errorResponse = handleError(scoringError);
@@ -300,7 +273,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
               break;
             }
 
-            // Assemble and score the answer with error handling
             try {
               const assembledAnswer = assembleSTARAnswer(updatedSession.starComponents as STARComponent);
               const scores = calculateScores(assembledAnswer, updatedSession.question);
@@ -311,7 +283,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
               
               botResponse = createFinalFeedback(assembledAnswer, scores, updatedSession);
               
-              // Save completed session to history
               if (updatedSession.scores) {
                 saveSessionToHistory(updatedSession);
               }
@@ -346,7 +317,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
       setCurrentSession(updatedSession);
       setMessages(prev => [...prev, botResponse]);
     } catch (error) {
-       // Handle any unexpected errors in the coaching flow
        const processingError = createError(
          ErrorType.USER_INPUT_PROCESSING,
          ErrorSeverity.HIGH,
@@ -367,9 +337,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
      }
   };
 
-  /**
-   * RULE: Creates prompts for each STAR component
-   */
   const createSTARPrompt = (component: keyof STARComponent): BotMessage => {
     const prompts = {
       situation: "Perfect! Now let's break this down using the STAR method.\n\n**Situation**: First, let's set the scene. In one sentence, what was the specific situation or context?",
@@ -388,9 +355,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     };
   };
 
-  /**
-   * RULE: Creates validation feedback messages
-   */
   const createValidationFeedback = (component: keyof STARComponent, validation: any): BotMessage => {
     let content = `${validation.feedback}\n\n`;
     
@@ -413,40 +377,26 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     };
   };
 
-  /**
-   * RULE: Creates enhanced final feedback with assembled answer and scores
-   */
   const createFinalFeedback = (assembledAnswer: string, scores: ScoreBreakdown, session: CoachingSession): BotMessage => {
-    // Generate progress indicator
     const progressIndicator = generateProgressIndicator(session.attemptCount, scores.overall);
-    
-    // Generate pro tip example
     const proTip = generateProTipExample(assembledAnswer, scores, session.starComponents as STARComponent);
-    
-    // Generate key takeaways
     const keyTakeaways = generateKeyTakeaways(scores);
     
     let content = `🎉 **Excellent work! Here's your polished STAR answer:**\n\n`;
     content += `"${assembledAnswer}"\n\n`;
-    
-    // Progress indicator
     content += `${progressIndicator}\n\n`;
-    
-    // Score breakdown
     content += "📊 **Your Score Breakdown:**\n\n";
     content += `**Overall Score: ${scores.overall}/10**\n\n`;
     content += `• **Conciseness (${scores.conciseness.score}/10)**: ${scores.conciseness.feedback}\n\n`;
     content += `• **Impact (${scores.impact.score}/10)**: ${scores.impact.feedback}\n\n`;
     content += `• **Alignment (${scores.alignment.score}/10)**: ${scores.alignment.feedback}\n\n`;
 
-    // Pro tip section
     if (scores.overall < 8) {
       content += `💡 **Pro Tip for ${proTip.focusArea}:**\n\n`;
       content += `Instead of: "${proTip.weakExample}"\n\n`;
       content += `Try: "${proTip.strongExample}"\n\n`;
     }
     
-    // Key takeaways
     if (keyTakeaways.length > 0) {
       content += "🔑 **Key Takeaways:**\n\n";
       keyTakeaways.forEach(takeaway => {
@@ -454,7 +404,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
       });
     }
 
-    // Enhanced call to action
     content += "👍 **You're making great progress!** Remember that practice leads to mastery.\n\n";
     
     if (shouldOfferRetry(scores.overall, session.attemptCount)) {
@@ -484,9 +433,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     };
   };
 
-  /**
-   * RULE: Creates default response for unexpected states
-   */
   const createDefaultResponse = (): BotMessage => {
     return {
       id: Date.now().toString(),
@@ -497,18 +443,13 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     };
   };
 
-  /**
-   * RULE: Handles retry functionality with enhanced conversation flow
-   */
   const handleRetry = () => {
     if (!currentSession) return;
 
-    // Save the current session before retrying
     if (currentSession.scores) {
       saveSessionToHistory(currentSession);
     }
 
-    // Add confirmation message for retry choice
     const confirmationMessage: BotMessage = {
       id: Date.now().toString(),
       role: "bot",
@@ -531,7 +472,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
 
     setCurrentSession(retrySession);
 
-    // Add the question prompt after a brief delay
     setTimeout(() => {
       const botMessage: BotMessage = {
         id: Date.now().toString(),
@@ -546,11 +486,7 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     }, 1000);
   };
 
-  /**
-   * RULE: Starts a new question with enhanced conversation flow
-   */
   const handleNewQuestion = () => {
-    // Add confirmation message for new question choice
     const confirmationMessage: BotMessage = {
       id: Date.now().toString(),
       role: "bot",
@@ -561,12 +497,10 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
 
     setMessages(prev => [...prev, confirmationMessage]);
 
-    // Save current session if it has scores
     if (currentSession?.scores) {
       saveSessionToHistory(currentSession);
     }
 
-    // Show question selector after a brief delay
     setTimeout(() => {
       setCurrentSession(null);
       setShowQuestionSelector(true);
@@ -585,7 +519,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
       <header className="border-b border-border bg-card shadow-soft">
         <div className="container mx-auto px-4 py-4 flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={onBack}>
@@ -620,7 +553,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
         </div>
       </header>
 
-      {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         <div className="container mx-auto max-w-4xl px-4 py-8">
           <div className="space-y-6">
@@ -642,7 +574,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
         </div>
       </div>
 
-      {/* Input Area */}
       <div className="border-t border-border bg-card shadow-soft">
         <div className="container mx-auto max-w-4xl px-4 py-4">
           <Card className="p-4 bg-background">
@@ -676,9 +607,6 @@ const ChatInterface = ({ onBack }: ChatInterfaceProps) => {
     </div>
   );
 
-  /**
-   * RULE: Provides contextual placeholder text based on coaching state
-   */
   function getInputPlaceholder(): string {
     if (showQuestionSelector) return "Select a question to begin...";
     if (!currentSession) return "Type your answer here...";

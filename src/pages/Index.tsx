@@ -6,6 +6,7 @@ import { ArrowRight, Target, Users, TrendingUp, BarChart3, MessageSquare, Award 
 import { QuestionSelector } from '@/components/QuestionSelector';
 import ChatInterface from '@/components/ChatInterface';
 import ProgressDashboard from '@/components/ProgressDashboard';
+import robotHelper from '@/robot-helper.png';
 
 const Index = () => {
   const [currentView, setCurrentView] = useState<'home' | 'practice' | 'chat' | 'progress'>('home');
@@ -64,13 +65,13 @@ const Index = () => {
               </Button>
             </div>
 
-            {/* Right side - Focal Robot (Peek-out effect) */}
-            <div className="relative hero-peek flex justify-center lg:justify-end items-end animate-slide-up">
-              <div className="robot-container robot-float robot-peek">
+            {/* Right side - Robot Image */}
+            <div className="relative flex justify-center lg:justify-end items-center animate-slide-up">
+              <div className="w-full max-w-md lg:max-w-lg">
                 <img
-                  src="/robot-helper.png"
-                  alt="AI Interview Helper Robot"
-                  className="robot-main"
+                  src={robotHelper}
+                  alt="Interview Helper Robot"
+                  className="w-full h-auto object-contain"
                 />
               </div>
             </div>

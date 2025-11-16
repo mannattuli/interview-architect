@@ -1,10 +1,3 @@
-/**
- * STAR Method Coaching Engine - Rule-Based Logic
- * 
- * This module contains all the rule-based logic for coaching users through the STAR method.
- * NO AI/ML/NLP components are used - all logic is based on explicit rules and string matching.
- */
-
 import {
   CoachingState,
   STARComponent,
@@ -16,17 +9,12 @@ import {
   Question
 } from '@/types/star';
 
-/**
- * RULE: Validates user input for each STAR component
- * Logic: Checks minimum length and provides specific feedback
- */
 export function validateSTARComponent(
   component: keyof STARComponent,
   input: string
 ): ValidationResult {
   const trimmedInput = input.trim();
   
-  // Rule: Minimum length validation
   if (trimmedInput.length < 10) {
     return {
       isValid: false,
@@ -39,7 +27,6 @@ export function validateSTARComponent(
     };
   }
 
-  // Rule: Maximum length validation (prevent overly long responses)
   if (trimmedInput.length > 500) {
     return {
       isValid: false,
@@ -52,7 +39,6 @@ export function validateSTARComponent(
     };
   }
 
-  // Component-specific validation rules
   switch (component) {
     case 'situation':
       return validateSituation(trimmedInput);
@@ -67,9 +53,6 @@ export function validateSTARComponent(
   }
 }
 
-/**
- * RULE: Situation validation - should set context
- */
 function validateSituation(input: string): ValidationResult {
   const contextWords = ['when', 'during', 'while', 'at', 'in', 'project', 'team', 'company'];
   const hasContext = contextWords.some(word => 
@@ -91,9 +74,6 @@ function validateSituation(input: string): ValidationResult {
   return { isValid: true, feedback: 'Great context setting!', suggestions: [] };
 }
 
-/**
- * RULE: Task validation - should describe responsibility
- */
 function validateTask(input: string): ValidationResult {
   const taskWords = ['responsible', 'needed', 'had to', 'required', 'assigned', 'goal', 'objective'];
   const hasTaskLanguage = taskWords.some(word => 
@@ -115,9 +95,6 @@ function validateTask(input: string): ValidationResult {
   return { isValid: true, feedback: 'Clear task description!', suggestions: [] };
 }
 
-/**
- * RULE: Action validation - should use first person and action verbs
- */
 function validateAction(input: string): ValidationResult {
   const hasFirstPerson = /\b(I|my|me)\b/i.test(input);
   const actionVerbsFound = findActionVerbs(input);
@@ -153,14 +130,11 @@ function validateAction(input: string): ValidationResult {
   };
 }
 
-/**
- * RULE: Result validation - should show measurable outcomes
- */
 function validateResult(input: string): ValidationResult {
   const measurementWords = ['%', 'percent', 'increased', 'decreased', 'improved', 'reduced', 'saved', 'earned'];
   const hasMeasurement = measurementWords.some(word => 
     input.toLowerCase().includes(word.toLowerCase())
-  ) || /\d+/.test(input); // Contains numbers
+  ) || /\d+/.test(input);
 
   if (!hasMeasurement) {
     return {
@@ -177,17 +151,11 @@ function validateResult(input: string): ValidationResult {
   return { isValid: true, feedback: 'Great measurable result!', suggestions: [] };
 }
 
-/**
- * RULE: Finds action verbs in text using exact string matching
- */
 export function findActionVerbs(text: string): string[] {
   const words = text.toLowerCase().split(/\W+/);
   return ACTION_VERBS.filter(verb => words.includes(verb));
 }
 
-/**
- * RULE: Finds company value keywords using exact string matching
- */
 export function findCompanyKeywords(text: string, company?: string): string[] {
   if (!company || !(company in COMPANY_KEYWORDS)) {
     return [];
@@ -201,21 +169,15 @@ export function findCompanyKeywords(text: string, company?: string): string[] {
   );
 }
 
-/**
- * RULE: Counts words in text (excludes common stop words for accuracy)
- */
 export function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(word => word.length > 0).length;
 }
 
-/**
- * RULE: Calculates conciseness score based on word count
- */
 function calculateConciseness(text: string): { score: number; wordCount: number; feedback: string } {
   const wordCount = countWords(text);
   const { optimal, penalties } = SCORING_RULES.conciseness;
   
-  let score = 10; // Start with perfect score
+  let score = 10;
   let feedback = '';
 
   if (wordCount >= optimal.min && wordCount <= optimal.max) {
@@ -237,9 +199,6 @@ function calculateConciseness(text: string): { score: number; wordCount: number;
   return { score: Math.max(0, score), wordCount, feedback };
 }
 
-/**
- * RULE: Calculates impact score based on action verbs found with clearer feedback
- */
 function calculateImpact(text: string): { score: number; actionVerbsFound: string[]; feedback: string } {
   const actionVerbsFound = findActionVerbs(text);
   const count = actionVerbsFound.length;
@@ -265,13 +224,10 @@ function calculateImpact(text: string): { score: number; actionVerbsFound: strin
   return { score, actionVerbsFound, feedback };
 }
 
-/**
- * RULE: Calculates alignment score based on company keywords
- */
 function calculateAlignment(text: string, question: Question): { score: number; keywordsFound: string[]; feedback: string } {
   if (!question.company) {
     return {
-      score: 8, // Default good score for general questions
+      score: 8,
       keywordsFound: [],
       feedback: 'This is a general question, so no company-specific alignment scoring applies.'
     };
@@ -302,9 +258,6 @@ function calculateAlignment(text: string, question: Question): { score: number; 
   return { score, keywordsFound, feedback };
 }
 
-/**
- * RULE: Calculates comprehensive score breakdown for assembled answer
- */
 export function calculateScores(assembledAnswer: string, question: Question): ScoreBreakdown {
   const conciseness = calculateConciseness(assembledAnswer);
   const impact = calculateImpact(assembledAnswer);
@@ -335,27 +288,17 @@ export function calculateScores(assembledAnswer: string, question: Question): Sc
   };
 }
 
-/**
- * RULE: Assembles STAR components into a polished final answer
- */
 export function assembleSTARAnswer(components: STARComponent): string {
   const { situation, task, action, result } = components;
   
   return `${situation.trim()} ${task.trim()} ${action.trim()} ${result.trim()}`.trim();
 }
 
-/**
- * RULE: Determines if user should be offered a retry based on score
- */
 export function shouldOfferRetry(overallScore: number, attemptCount: number): boolean {
   return overallScore < SCORING_RULES.retry.threshold && 
          attemptCount < SCORING_RULES.retry.maxAttempts;
 }
 
-/**
- * RULE: Detects when users blend STAR components in their responses
- * Logic: Looks for keywords that indicate overlap between components
- */
 export function detectSTAROverlap(input: string, currentComponent: keyof STARComponent): {
   hasActionContent: boolean;
   hasResultContent: boolean;
@@ -364,11 +307,9 @@ export function detectSTAROverlap(input: string, currentComponent: keyof STARCom
 } {
   const lowerInput = input.toLowerCase();
   
-  // Keywords that indicate action content
   const actionKeywords = ['i created', 'i developed', 'i led', 'i implemented', 'i designed', 'i built', 'i managed', 'i organized', 'i coordinated'];
   const actionIndicators = ['then i', 'so i', 'i decided to', 'i started', 'i began'];
   
-  // Keywords that indicate result content
   const resultKeywords = ['resulted in', 'achieved', 'increased', 'decreased', 'improved', 'reduced', 'saved', 'earned', 'completed'];
   const resultIndicators = ['which led to', 'this resulted', 'the outcome was', 'we saw', 'it increased', 'it improved'];
   
@@ -377,7 +318,6 @@ export function detectSTAROverlap(input: string, currentComponent: keyof STARCom
   let actionHint: string | undefined;
   let resultHint: string | undefined;
   
-  // Check for action content
   for (const keyword of actionKeywords) {
     if (lowerInput.includes(keyword)) {
       hasActionContent = true;
@@ -396,7 +336,6 @@ export function detectSTAROverlap(input: string, currentComponent: keyof STARCom
     }
   }
   
-  // Check for result content
   for (const keyword of resultKeywords) {
     if (lowerInput.includes(keyword)) {
       hasResultContent = true;
@@ -423,24 +362,16 @@ export function detectSTAROverlap(input: string, currentComponent: keyof STARCom
   };
 }
 
-/**
- * RULE: Generates concrete before/after examples based on user input and scores
- * Logic: Analyzes weak areas and provides specific improvement examples
- */
 export function generateProTipExample(
   assembledAnswer: string, 
   scores: ScoreBreakdown, 
   components: STARComponent
 ): { weakExample: string; strongExample: string; focusArea: string } {
-  // Identify the weakest scoring area
   const lowestScore = Math.min(scores.conciseness.score, scores.impact.score, scores.alignment.score);
   
   if (scores.impact.score === lowestScore && scores.impact.score < 7) {
-    // Focus on improving action verbs
     const actionText = components.action || "I worked on the project";
     const weakExample = actionText.length > 50 ? actionText.substring(0, 50) + "..." : actionText;
-    
-    // Generate stronger version with action verbs
     const strongExample = enhanceWithActionVerbs(actionText);
     
     return {
@@ -451,7 +382,6 @@ export function generateProTipExample(
   }
   
   if (scores.conciseness.score === lowestScore && scores.conciseness.score < 7) {
-    // Focus on conciseness
     const longSentence = findLongestSentence(assembledAnswer);
     const weakExample = longSentence.length > 60 ? longSentence.substring(0, 60) + "..." : longSentence;
     const strongExample = makeMoreConcise(longSentence);
@@ -464,7 +394,6 @@ export function generateProTipExample(
   }
   
   if (scores.alignment.score === lowestScore && scores.alignment.score < 7) {
-    // Focus on company alignment
     const resultText = components.result || "The project was successful";
     const weakExample = resultText.length > 50 ? resultText.substring(0, 50) + "..." : resultText;
     const strongExample = enhanceWithCompanyValues(resultText);
@@ -476,7 +405,6 @@ export function generateProTipExample(
     };
   }
   
-  // Default improvement example
   return {
     weakExample: "I worked on the project and it went well",
     strongExample: "I led the development of a new feature that increased user engagement by 25%",
@@ -484,9 +412,6 @@ export function generateProTipExample(
   };
 }
 
-/**
- * RULE: Enhances text with stronger action verbs
- */
 function enhanceWithActionVerbs(text: string): string {
   const improvements = [
     { weak: /worked on/gi, strong: "developed" },
@@ -502,7 +427,6 @@ function enhanceWithActionVerbs(text: string): string {
     enhanced = enhanced.replace(improvement.weak, improvement.strong);
   }
   
-  // If no improvements made, add a strong action verb at the start
   if (enhanced === text && !enhanced.toLowerCase().startsWith('i ')) {
     enhanced = `I spearheaded ${enhanced.toLowerCase()}`;
   }
@@ -510,9 +434,6 @@ function enhanceWithActionVerbs(text: string): string {
   return enhanced;
 }
 
-/**
- * RULE: Makes text more concise by removing redundancy
- */
 function makeMoreConcise(text: string): string {
   const redundantPhrases = [
     /in order to/gi,
@@ -532,15 +453,11 @@ function makeMoreConcise(text: string): string {
     });
   });
   
-  // Remove excessive words
   concise = concise.replace(/\s+/g, ' ').trim();
   
   return concise;
 }
 
-/**
- * RULE: Enhances text with company value keywords
- */
 function enhanceWithCompanyValues(text: string): string {
   const valueEnhancements = [
     "which improved user experience and drove measurable business impact",
@@ -558,9 +475,6 @@ function enhanceWithCompanyValues(text: string): string {
   return text + ', ' + randomEnhancement;
 }
 
-/**
- * RULE: Finds the longest sentence in text for conciseness examples
- */
 function findLongestSentence(text: string): string {
   const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
   return sentences.reduce((longest, current) => 
@@ -569,9 +483,6 @@ function findLongestSentence(text: string): string {
   ).trim();
 }
 
-/**
- * RULE: Generates key takeaways based on scores
- */
 export function generateKeyTakeaways(scores: ScoreBreakdown): string[] {
   const takeaways: string[] = [];
   
@@ -593,17 +504,12 @@ export function generateKeyTakeaways(scores: ScoreBreakdown): string[] {
     takeaways.push("👍 Good foundation! Focus on the areas above for improvement");
   }
   
-  return takeaways.slice(0, 2); // Limit to top 2 takeaways
+  return takeaways.slice(0, 2);
 }
 
-/**
- * RULE: Extracts key context from user input for dynamic prompts
- * Logic: Identifies important nouns, teams, processes, or systems mentioned
- */
 export function extractKeyContext(input: string): string | null {
   const lowerInput = input.toLowerCase();
   
-  // Look for team/department mentions
   const teamPatterns = [
     /(\w+\s+team)/gi,
     /(\w+\s+department)/gi,
@@ -622,7 +528,6 @@ export function extractKeyContext(input: string): string | null {
     }
   }
   
-  // Look for process/system mentions
   const processPatterns = [
     /(\w+\s+process)/gi,
     /(\w+\s+system)/gi,
@@ -641,7 +546,6 @@ export function extractKeyContext(input: string): string | null {
     }
   }
   
-  // Look for project/initiative mentions
   const projectPatterns = [
     /(\w+\s+project)/gi,
     /(\w+\s+initiative)/gi,
@@ -658,7 +562,6 @@ export function extractKeyContext(input: string): string | null {
     }
   }
   
-  // Look for technology/tool mentions
   const techPatterns = [
     /(react|angular|vue)/gi,
     /(python|javascript|java)/gi,
@@ -677,9 +580,6 @@ export function extractKeyContext(input: string): string | null {
   return null;
 }
 
-/**
- * RULE: Creates dynamic STAR component prompts with context from previous answer
- */
 export function createDynamicSTARPrompt(
   component: keyof STARComponent, 
   previousInput?: string
@@ -712,9 +612,6 @@ export function createDynamicSTARPrompt(
   return basePrompts[component].default;
 }
 
-/**
- * RULE: Generates progress indicators based on attempt count and scores
- */
 export function generateProgressIndicator(attemptCount: number, currentScore: number, previousScore?: number): string {
   if (attemptCount === 1) {
     return "🚀 **First Attempt** - Great start! Every expert was once a beginner.";

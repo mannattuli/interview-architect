@@ -26,9 +26,6 @@ interface ChatMessageProps {
 const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessageProps) => {
   const isBot = message.role === "bot";
   
-  /**
-   * RULE: Renders score breakdown for bot messages with scores
-   */
   const renderScoreBreakdown = (botMessage: BotMessage) => {
     if (!botMessage.scores) return null;
     
@@ -51,7 +48,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
           </div>
           
           <div className="space-y-3">
-            {/* Conciseness Score */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium flex items-center gap-1">
@@ -64,7 +60,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
               <p className="text-xs text-muted-foreground">{scores.conciseness.feedback}</p>
             </div>
             
-            {/* Impact Score */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium flex items-center gap-1">
@@ -77,7 +72,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
               <p className="text-xs text-muted-foreground">{scores.impact.feedback}</p>
             </div>
             
-            {/* Alignment Score */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium flex items-center gap-1">
@@ -95,9 +89,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
     );
   };
 
-  /**
-   * RULE: Gets message type badge for visual identification
-   */
   const getMessageTypeBadge = (message: Message) => {
     if (message.role === "user") {
       const userMessage = message as UserMessage;
@@ -128,14 +119,9 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
     }
   };
 
-  /**
-   * RULE: Formats message content with enhanced visual styling and components
-   */
   const formatMessageContent = (content: string) => {
-    // Split content by lines and process each line
     const lines = content.split('\n');
     const formattedLines = lines.map((line, index) => {
-      // Handle progress indicators with icons
       if (line.includes('🚀 **First Attempt**') || line.includes('📈 **Improvement Detected**') || line.includes('🔄 **Second Attempt**') || line.includes('💪 **Attempt')) {
         return (
           <div key={index} className="flex items-center gap-2 p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-800 my-2">
@@ -145,7 +131,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle pro tips with special styling
       if (line.includes('💡 **Pro Tip')) {
         return (
           <div key={index} className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800 my-2">
@@ -155,7 +140,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle key takeaways with icons
       if (line.includes('🔑 **Key Takeaways:**')) {
         return (
           <div key={index} className="flex items-center gap-2 p-2 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800 my-2">
@@ -165,7 +149,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle individual takeaways with better formatting
       if (line.includes('🎯') || line.includes('✂️') || line.includes('🎪') || line.includes('🌟') || line.includes('👍')) {
         const icon = line.match(/[🎯✂️🎪🌟👍]/)?.[0];
         const text = line.replace(/[🎯✂️🎪🌟👍]/g, '').trim();
@@ -177,7 +160,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle call-to-action options with clickable buttons
       if (line.includes('🔄 **1)') || line.includes('➡️ **2)') || line.includes('➡️ **Continue') || line.includes('🔄 **Practice')) {
         const isRetry = line.includes('🔄');
         const buttonText = line.replace(/[🔄➡️]/g, '').replace(/\*\*/g, '').trim();
@@ -206,7 +188,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle score breakdown headers
       if (line.includes('📊 **Your Score Breakdown:**')) {
         return (
           <div key={index} className="flex items-center gap-2 p-2 bg-slate-50 dark:bg-slate-950/20 rounded-lg border border-slate-200 dark:border-slate-800 my-2">
@@ -216,7 +197,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle bold text (**text**)
       if (line.includes('**')) {
         const parts = line.split('**');
         return (
@@ -232,7 +212,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle bullet points (•)
       if (line.trim().startsWith('•')) {
         return (
           <div key={index} className="flex items-start gap-2 ml-4">
@@ -242,7 +221,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle numbered lists
       if (/^\d+\./.test(line.trim())) {
         return (
           <div key={index} className="ml-4">
@@ -251,7 +229,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Handle quotes (lines starting with ")
       if (line.trim().startsWith('"') && line.trim().endsWith('"')) {
         return (
           <blockquote key={index} className="border-l-4 border-accent pl-4 italic bg-muted/30 py-2 rounded-r">
@@ -260,7 +237,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
         );
       }
       
-      // Regular lines
       return line.trim() ? <div key={index}>{line}</div> : <br key={index} />;
     });
     
@@ -278,7 +254,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
       )}
       
       <div className={`max-w-[80%] space-y-2 ${isBot ? "" : "flex flex-col items-end"}`}>
-        {/* Message Header */}
         <div className={`flex items-center gap-2 ${isBot ? "" : "flex-row-reverse"}`}>
           <span className="text-xs text-muted-foreground">
             {message.timestamp.toLocaleTimeString([], { 
@@ -289,7 +264,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
           {getMessageTypeBadge(message)}
         </div>
         
-        {/* Message Content */}
         <Card className={`p-4 ${
           isBot 
             ? "bg-card border-border" 
@@ -301,7 +275,6 @@ const ChatMessage = ({ message, onRetryQuestion, onNewQuestion }: ChatMessagePro
             {formatMessageContent(message.content)}
           </div>
           
-          {/* Score Breakdown for Bot Messages */}
           {isBot && renderScoreBreakdown(message as BotMessage)}
         </Card>
       </div>
